@@ -1,6 +1,6 @@
 import streamlit as st
 import pandas as pd
-
+ 
 # Seiten -----------------------------------------------------------------------------------------------------------------
 
 st.set_page_config(page_title="Komplexe Zahlen – Lern-App", layout="centered")
@@ -11,6 +11,8 @@ if "seite" not in st.session_state:
 if "aktiver_begriff" not in st.session_state:
     st.session_state.aktiver_begriff = None
 
+if "wiki_suche" not in st.session_state:
+    st.session_state.wiki_suche = ""
 
 def gehe_zu(ziel):
     st.session_state.seite = ziel
@@ -26,6 +28,7 @@ if st.session_state.seite != "Home":
 if st.session_state.seite == "Home":
     st.title("Home – Komplexe Zahlen")
     st.write("Wähle einen Bereich aus, um zu starten:")
+    st.write("Falls du mit diesem Tool noch nicht vertraut bist, solltest du dir die Anleitung durchlesen")
 
     col1, col2, col3 = st.columns(3)
     with col1:
@@ -38,7 +41,10 @@ if st.session_state.seite == "Home":
         if st.button("Mathe Wiki", use_container_width=True):
             gehe_zu("Mathe Wiki")
 
-elif st.session_state.seite == "Rechner":                                               # Rechner Seite
+    if st.button("Anleitung"):
+        gehe_zu("Anleitung")
+
+elif st.session_state.seite == "Rechner":                                               # Rechner
     st.title("Rechner für komplexe Zahlen")
     a = st.number_input("Realteil (a)", value=0.0)
     b = st.number_input("Imaginärteil (b)", value=0.0)
@@ -322,9 +328,63 @@ elif st.session_state.seite == "Mathe Wiki":                                    
 
     else:                                                                               # Begriffe nach alphabet sortieren
         sortierte_begriffe = sorted(wiki_begriffe.keys(), key=str.lower)
+        
+        eingabe = st.text_input(
+            "Begriff suchen",
+            value=st.session_state.wiki_suche,
+            placeholder="z. B. Imaginärteil oder Realteil...",
+        )
+        if eingabe.strip() != st.session_state.wiki_suche:
+            st.session_state.wiki_suche = eingabe.strip()
+            st.rerun()
 
+        aktuelle_suche = st.session_state.wiki_suche
 
-        for i, begriff in enumerate(sortierte_begriffe, start=1):
+        if len(aktuelle_suche) < 2:
+            st.info("Bitte gib mindestens 2 Zeichen ein, um gezielt zu filtern.")
+            angezeigte_begriffe = sortierte_begriffe
+        else:
+            suche_klein = aktuelle_suche.lower()
+            treffer = [
+                b for b in sortierte_begriffe
+                if suche_klein in b.lower()
+                or suche_klein in wiki_begriffe[b]["text"].lower()
+                or suche_klein in wiki_begriffe[b]["formel"].lower()
+            ]
+            angezeigte_begriffe = treffer
+
+        if aktuelle_suche:
+            suche_klein = aktuelle_suche.lower()
+    
+            def bewertung(begriff):
+                titel = begriff.lower()
+
+                if titel.startswith(suche_klein):
+                    return (0, titel.find(suche_klein), titel)
+                if suche_klein in titel:
+                    return (1, titel.find(suche_klein), titel)
+                return None
+
+            treffer = [b for b in sortierte_begriffe if bewertung(b) is not None]
+            treffer.sort(key=bewertung)
+
+            col_info, col_reset = st.columns([4, 2])
+            with col_info:
+                st.write(f"Suchergebnisse für **{aktuelle_suche}** ({len(treffer)} Treffer):")
+            with col_reset:
+                if st.button("Filter löschen"):
+                    st.session_state.wiki_suche = ""
+                    st.rerun()
+
+            angezeigte_begriffe = treffer
+        else:
+            st.write("Klicke rechts auf **Anschauen**, um die Seite des Begriffs zu öffnen:")
+            angezeigte_begriffe = sortierte_begriffe
+
+        if not angezeigte_begriffe:
+            st.info("Kein passender Begriff gefunden. Versuche ein anderes Wort oder lösche den Filter.")
+
+        for i, begriff in enumerate(angezeigte_begriffe, start=1):
             col_nr, col_begriff, col_btn = st.columns([1, 4, 2])
             with col_nr:
                 st.write(i)
@@ -335,4 +395,16 @@ elif st.session_state.seite == "Mathe Wiki":                                    
                     st.session_state.aktiver_begriff = begriff
                     st.rerun()
 
-# bis hier Seiten ---------------------------------------------------------------------------------------------------------
+        
+elif st.session_state.seite == "Anleitung":                                               # Rechner
+    st.title("Anleitung")
+    st.write("Dieses Tool ist dafür ausgelegt, um dem Nutzer einen Überblick rund um die komplexen Zahlen zu verschaffen. Dabei wird das Tool in 3 wichtige Teile unterschieden. Es gibt einen Rechner, der mit komplexen Zahlen arbeiten kann, ein Graphikmenü innerhalb der Gausschen Zahlen Ebene mit Punkten für ein besseres Verständnis, sowie ein Mathe-Wiki, damit man sich auch weites gehend alle nötigen Fragen die man hat genau dort selber beantworeten kann.")
+    st.subheader("Navigation")
+    st.write("Auf der Startseite **Home** wählst du einen der drei Bereiche aus: Rechner, Grafik Menü oder Mathe Wiki. Wenn du in einem Unterbereich bist, bringt dich der Button **← Zurück zum Home-Menü** oben wieder zurück zur Startseite.")
+    st.subheader("Rechner")
+    st.write("")
+    st.subheader("Graphikmenü")
+    st.write("Hier lassen sich komplexe Zahlen anschaulich als Punkte oder Pfeile (Vektoren) in der Gaußschen Zahlenebene betrachten. Die waagerechte Achse steht für den **Realteil**, die senkrechte Achse für den **Imaginärteil**.")
+    st.subheader("Mathe-Wiki")
+    st.write("Alle Begriffe sind **alphabetisch von A bis Z** sortiert und durchnummeriert. Klicke bei einem gewünschten Begriff rechts auf **Anschauen**, um die Detailseite zu öffnen. Dort findest du eine Erklärung, die passende Formel und ein Rechenbeispiel zum Nachvollziehen. Über **← Zurück zur alphabetischen Begriffsliste** kommst du wieder zur Gesamtübersicht aller Begriffe. Ganz oben findtest du außerdem eine Suchleiste. Um etwas zu suchen musst du mindestens 2 Buchstaben eingeben, anschließend werden dir alle Begriffe angezeigt, die deine eingegebene Buchstaben enthalten. Wenn du nach etwas neuem suchen möchtest, kannst du einfach auf **Filter löschen** klicken.")
+    st.write("Das soll alles gewesen sein! Viel Spaß beim Nutzen :)")
