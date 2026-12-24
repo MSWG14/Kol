@@ -14,7 +14,7 @@ if "aktiver_begriff" not in st.session_state:
 if "wiki_suche" not in st.session_state:
     st.session_state.wiki_suche = ""
 
-def gehe_zu(ziel):
+def gehe_zu(ziel):                                                                  #Seiten unterscheiden
     st.session_state.seite = ziel
     st.rerun()
 
@@ -28,29 +28,169 @@ if st.session_state.seite != "Home":
 if st.session_state.seite == "Home":
     st.title("Home – Komplexe Zahlen")
     st.write("Wähle einen Bereich aus, um zu starten:")
-    st.write("Falls du mit diesem Tool noch nicht vertraut bist, solltest du dir die Anleitung durchlesen")
+    st.write("Falls du mit diesem Tool noch nicht vertraut bist, solltest du dir die Anleitung durchlesen!")
 
     col1, col2, col3 = st.columns(3)
     with col1:
-        if st.button("Rechner", use_container_width=True):
+        if st.button("Rechner",icon= "📠", icon_position= "right", use_container_width=True):
             gehe_zu("Rechner")
     with col2:
-        if st.button("Grafik Menü", use_container_width=True):
+        if st.button("Grafik Menü",icon= "📈", icon_position= "right",use_container_width=True):
             gehe_zu("Grafik Menü")
     with col3:
-        if st.button("Mathe Wiki", use_container_width=True):
+        if st.button("Mathe Wiki",icon= "🔎", icon_position= "right", use_container_width=True):
             gehe_zu("Mathe Wiki")
 
-    if st.button("Anleitung"):
+    if st.button("Anleitung",icon = "📜", icon_position= "right", width= "stretch"):
         gehe_zu("Anleitung")
 
 elif st.session_state.seite == "Rechner":                                               # Rechner
+    import cmath
+    import math
+
+    def polar_und_expo(zahl, name="z"):
+        if zahl == 0:
+            return (
+                r"0 \quad (\text{Winkel }\varphi\text{ bei }0\text{ nicht definiert})",
+                r"0 \quad (\text{Winkel }\varphi\text{ bei }0\text{ nicht definiert})",
+            )
+        r = abs(zahl)
+        phi_rad = cmath.phase(zahl)
+        phi_deg = math.degrees(phi_rad)
+        polar_str = (
+            rf"{name} = {r:.2f} \cdot \left(\cos({phi_deg:.1f}^\circ) + i\sin({phi_deg:.1f}^\circ)\right)"
+        )
+        expo_str = rf"{name} = {r:.2f} \cdot e^{{i \cdot {phi_rad:.2f}}}"
+        return polar_str, expo_str
+
     st.title("Rechner für komplexe Zahlen")
-    a = st.number_input("Realteil (a)", value=0.0)
-    b = st.number_input("Imaginärteil (b)", value=0.0)
-    z = complex(a, b)
-    st.write(f"Zahl: **{a} + {b}i**")
-    st.write(f"Betrag |z|: **{abs(z):.2f}**")
+    st.write("Gib zwei komplexe Zahlen $z_1$ und $z_2$ ein und wähle eine Rechenart.")
+
+    col_z1, col_z2 = st.columns(2)
+    with col_z1:
+        st.subheader("Zahl $z_1$")
+        a1 = st.number_input("Realteil $a_1$", value=3.0, step=0.5, key="a1")
+        b1 = st.number_input("Imaginärteil $b_1$", value=4.0, step=0.5, key="b1")
+
+    with col_z2:
+        st.subheader("Zahl $z_2$")
+        a2 = st.number_input("Realteil $a_2$", value=1.0, step=0.5, key="a2")
+        b2 = st.number_input("Imaginärteil $b_2$", value=-2.0, step=0.5, key="b2")
+
+    z1 = complex(a1, b1)
+    z2 = complex(a2, b2)
+
+    st.divider()
+
+    rechenart = st.selectbox(
+        "Rechenart wählen",
+        [
+            "Addition ($z_1 + z_2$)",
+            "Subtraktion ($z_1 - z_2$)",
+            "Multiplikation ($z_1 \\cdot z_2$)",
+            "Division ($z_1 / z_2$)",
+        ],
+    )
+
+    if rechenart.startswith("Addition"):
+        ergebnis = z1 + z2
+    elif rechenart.startswith("Subtraktion"):
+        ergebnis = z1 - z2
+    elif rechenart.startswith("Multiplikation"):
+        ergebnis = z1 * z2
+    else:
+        if z2 == 0:
+            st.error("Division durch $0 + 0i$ ist nicht definiert.")
+            ergebnis = None
+        else:
+            ergebnis = z1 / z2
+
+    if ergebnis is not None:
+        vorzeichen = "+" if ergebnis.imag >= 0 else "-"
+        st.subheader("Ergebnis")
+        st.write(f"**Kartesische Form:** `{ergebnis.real:.2f} {vorzeichen} {abs(ergebnis.imag):.2f}i`")
+
+        erg_polar, erg_expo = polar_und_expo(ergebnis, name="w")
+        st.markdown("**Polarform:**")
+        st.latex(erg_polar)
+        st.markdown("**Exponentialform:**")
+        st.latex(erg_expo)
+
+    st.divider()
+    st.subheader("Kennwerte & Formen")
+    betrag_z1 = abs(z1)
+    betrag_z2 = abs(z2)
+    konj_z1 = z1.conjugate()
+    konj_z2 = z2.conjugate()
+    winkel_grad = math.degrees(cmath.phase(z1)) if z1 != 0 else 0.0
+    winkel_grad_z2 = math.degrees(cmath.phase(z2)) if z2 != 0 else 0.0
+    konj_vorzeichen = "+" if konj_z1.imag >= 0 else "-"
+    konj_z2_vorzeichen = "+" if konj_z2.imag >= 0 else "-"
+
+    st.write(f"**Betrag $|z_1|$:** `{betrag_z1:.2f}`")
+    st.write(f"**Betrag $|z_2|$:** `{betrag_z2:.2f}`")
+    st.write(f"**Konjugiert komplex $\\bar{{z}}_1$:** `{konj_z1.real:.2f} {konj_vorzeichen} {abs(konj_z1.imag):.2f}i`")
+    st.write(f"**Konjugiert komplex $\\bar{{z}}_2$:** "f"`{konj_z2.real:.2f} {konj_z2_vorzeichen} {abs(konj_z2.imag):.2f}i`")
+    st.write(f"**Winkel $\\varphi$ (Hauptwert):** `{winkel_grad:.1f}°`")
+    st.write(f"**Winkel $\\varphi_2$ (Hauptwert):** `{winkel_grad_z2:.1f}°`")
+
+    z1_polar, z1_expo = polar_und_expo(z1, name="z_1")
+    z2_polar, z2_expo = polar_und_expo(z2, name="z_2")
+    st.markdown("**Polarform von $z_1$:**")
+    st.latex(z1_polar)
+    st.markdown("**Polarform von $z_2$:**")
+    st.latex(z2_polar)
+    st.markdown("**Exponentialform von $z_1$:**")
+    st.latex(z1_expo)
+    st.markdown("**Exponentialform von $z_2$:**")   
+    st.latex(z2_expo)
+
+    st.divider()                                                                        
+    st.subheader("Potenzen mit de Moivre ($z_1^n$)")                                    
+
+    n = st.number_input(                                                                
+        "Exponent n (ganze Zahl)",
+        min_value=-10,
+        max_value=10,
+        value=2,
+        step=1,
+        key="n_moivre",
+    )
+
+    if z1 == 0 and n < 0:                                                               
+        st.error("Eine negative Potenz von $0 + 0i$ ist nicht definiert.")
+    elif z1 == 0 and n == 0:
+        st.info("In der Schulmathematik wird $0^0$ oft als nicht definiert betrachtet.")
+    else:
+        potenz_erg = z1 ** n                                                            # Potenzrechnung
+        r1 = abs(z1)                                                                    
+        phi1_rad = cmath.phase(z1) if z1 != 0 else 0.0                                  # phi Bogenmaß
+        phi1_deg = math.degrees(phi1_rad)                                               # phi Grad
+
+        r_neu = r1 ** n                                                                 # Neuer Betrag r^n nach de Moivre
+        phi_neu_deg = n * phi1_deg                                                      # Neuer Winkel n * phi in Grad
+
+        moivre_formel = (                                                               # Formel von de Moivre mit eingesetzten Werten
+            rf"z_1^{{{n}}} = {r1:.2f}^{{{n}}} \cdot \left(\cos({n} \cdot {phi1_deg:.1f}^\circ) "
+            rf"+ i\sin({n} \cdot {phi1_deg:.1f}^\circ)\right) = {r_neu:.2f} \cdot "
+            rf"\left(\cos({phi_neu_deg:.1f}^\circ) + i\sin({phi_neu_deg:.1f}^\circ)\right)"
+        )
+        st.markdown("**Schrittweise nach de Moivre:**")
+        st.latex(moivre_formel)
+
+        vorz_pot = "+" if potenz_erg.imag >= 0 else "-"                               # Vorzeichen für kartesisches Ergebnis
+        st.write(
+            f"- **Kartesische Form:** "
+            f"`{potenz_erg.real:.2f} {vorz_pot} {abs(potenz_erg.imag):.2f}i`"
+        )
+
+        pot_polar, pot_expo = polar_und_expo(potenz_erg, name=f"z_1^{{{n}}}")          # Polar- & Exponentialform der Potenz
+        st.markdown("**Polarform:**")
+        st.latex(pot_polar)
+        st.markdown("**Exponentialform:**")
+        st.latex(pot_expo)                                                                   
+
+    
 
 elif st.session_state.seite == "Grafik Menü":                                           # Grafik Menü
     st.title("Grafik Menü – Gaußsche Zahlenebene")
@@ -396,7 +536,7 @@ elif st.session_state.seite == "Mathe Wiki":                                    
                     st.rerun()
 
         
-elif st.session_state.seite == "Anleitung":                                               # Rechner
+elif st.session_state.seite == "Anleitung":                                               # Anleitung
     st.title("Anleitung")
     st.write("Dieses Tool ist dafür ausgelegt, um dem Nutzer einen Überblick rund um die komplexen Zahlen zu verschaffen. Dabei wird das Tool in 3 wichtige Teile unterschieden. Es gibt einen Rechner, der mit komplexen Zahlen arbeiten kann, ein Graphikmenü innerhalb der Gausschen Zahlen Ebene mit Punkten für ein besseres Verständnis, sowie ein Mathe-Wiki, damit man sich auch weites gehend alle nötigen Fragen die man hat genau dort selber beantworeten kann.")
     st.subheader("Navigation")
